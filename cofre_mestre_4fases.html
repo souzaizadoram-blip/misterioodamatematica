@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Cofre Mestre FERA SESI</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ink:#1a1008;--paper:#f5edd6;--paper2:#ede0bc;--paper3:#c9b98a;
+  --gold:#b8860b;--gold2:#d4a017;--gold3:#fde68a;
+  --red:#8b1a1a;--green:#155a1a;--dark:#0e0a04;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Courier Prime',monospace;background:var(--dark);color:var(--ink);display:flex;flex-direction:column;}
+
+.screen{display:none;flex:1;flex-direction:column;min-height:0;}
+.screen.active{display:flex;}
+
+#board{
+  flex:1;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 20% 30%,#5a3a18 0%,#3a2510 40%,#1e1208 100%);
+  padding:12px 12px 0 12px;position:relative;overflow:hidden;min-height:0;
+}
+#board::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(45deg,rgba(0,0,0,0.025) 0,rgba(0,0,0,0.025) 1px,transparent 1px,transparent 6px),
+    repeating-linear-gradient(-45deg,rgba(0,0,0,0.025) 0,rgba(0,0,0,0.025) 1px,transparent 1px,transparent 6px);
+}
+#particles{position:absolute;inset:0;pointer-events:none;z-index:0;}
+.spark{position:absolute;width:2px;height:2px;background:rgba(212,160,23,0.5);border-radius:50%;animation:sparkdrift linear infinite;}
+@keyframes sparkdrift{0%{opacity:.6;}100%{transform:translateY(-70px) translateX(var(--dx));opacity:0;}}
+
+#hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 14px;background:rgba(0,0,0,0.55);
+  border-bottom:2px solid var(--gold);border-radius:4px 4px 0 0;
+  margin-bottom:10px;flex-shrink:0;position:relative;z-index:2;
+}
+#hdr-title{font-family:'Special Elite',cursive;font-size:18px;color:var(--gold2);}
+#phase-tag{
+  font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:3px;
+  color:var(--gold3);background:rgba(0,0,0,0.5);padding:4px 12px;
+  border:1px solid var(--gold);border-radius:2px;text-transform:uppercase;
+}
+
+#main{
+  flex:1;display:grid;grid-template-columns:1fr 340px;
+  gap:12px;min-height:0;position:relative;z-index:1;
+}
+
+#map-panel{
+  background:rgba(0,0,0,0.4);border:2px solid rgba(184,134,11,0.35);
+  border-radius:6px;display:flex;flex-direction:column;overflow:hidden;
+}
+#map-lbl{
+  font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:3px;
+  color:rgba(212,160,23,0.55);padding:5px 10px;text-transform:uppercase;
+  border-bottom:1px solid rgba(184,134,11,0.2);flex-shrink:0;
+}
+#map-wrap{flex:1;position:relative;overflow:hidden;}
+#map-svg{width:100%;height:100%;display:block;}
+#det-map{
+  position:absolute;font-size:30px;z-index:10;pointer-events:none;
+  transform:translate(-50%,-50%);
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,0.9));
+  transition:left 1s cubic-bezier(.68,-.55,.27,1.55),top 1s cubic-bezier(.68,-.55,.27,1.55);
+}
+
+#rpanel{display:flex;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;padding-bottom:2px;}
+#rpanel::-webkit-scrollbar{width:3px;}
+#rpanel::-webkit-scrollbar-thumb{background:var(--gold);}
+
+#det-card{
+  background:rgba(0,0,0,0.5);border:1px solid rgba(184,134,11,0.4);
+  border-radius:6px;padding:9px 13px;display:flex;align-items:center;
+  gap:11px;flex-shrink:0;
+}
+#det-face{font-size:36px;}
+#det-face.bounce{animation:bounce .5s;}
+@keyframes bounce{0%{transform:scale(1);}30%{transform:scale(1.35) rotate(-12deg);}65%{transform:scale(.9) rotate(6deg);}100%{transform:scale(1);}}
+#det-name{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:2px;color:var(--gold2);}
+#det-status{font-size:12px;color:#bba060;margin-top:2px;font-style:italic;}
+
+#trap-badge{
+  display:none;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;
+  color:#f87171;background:rgba(139,26,26,0.25);border:1px solid #8b1a1a;
+  border-radius:2px;padding:3px 9px;text-transform:uppercase;margin-top:4px;
+  animation:pulse-red 1.2s infinite;
+}
+@keyframes pulse-red{0%,100%{opacity:1;}50%{opacity:.5;}}
+
+#clue-card{
+  background:var(--paper);border-radius:4px;padding:14px;
+  position:relative;flex-shrink:0;
+  box-shadow:3px 3px 0 rgba(0,0,0,0.45);border-top:4px solid var(--gold);
+}
+#clue-card.trap-card{border-top-color:var(--red);animation:shake-border .4s;}
+@keyframes shake-border{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}
+}
+#clue-card::before{
+  content:'';position:absolute;inset:0;border-radius:4px;pointer-events:none;
+  background:repeating-linear-gradient(transparent,transparent 22px,rgba(0,80,160,0.07) 22px,rgba(0,80,160,0.07) 23px);
+}
+.clue-tag{font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;margin-bottom:5px;}
+.clue-tag.trap{color:var(--red);}
+#clue-title{font-family:'Special Elite',cursive;font-size:14px;color:var(--red);margin-bottom:7px;}
+#clue-body{font-size:13px;line-height:1.8;color:#2a1a06;}
+#clue-body strong{color:var(--red);}
+
+#hint-box{
+  background:rgba(0,0,0,0.08);border-left:3px solid var(--gold2);
+  padding:8px 11px;margin-top:10px;border-radius:0 4px 4px 0;
+  font-size:12px;color:#3a2a10;font-style:italic;line-height:1.6;
+}
+#hint-box.trap-hint{border-left-color:var(--red);background:rgba(139,26,26,0.06);}
+
+#input-card{
+  background:rgba(0,0,0,0.55);border:1px solid rgba(184,134,11,0.5);
+  border-radius:6px;padding:13px;flex-shrink:0;
+}
+.inp-lbl{
+  font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:3px;
+  color:rgba(212,160,23,0.7);text-transform:uppercase;margin-bottom:9px;
+}
+#inp-row{display:flex;gap:9px;align-items:center;}
+#resposta{
+  width:100px;padding:9px;font-family:'Special Elite',cursive;font-size:22px;
+  text-align:center;background:#1a1008;border:2px solid var(--gold);
+  border-radius:4px;color:var(--gold2);outline:none;
+}
+#resposta:focus{border-color:var(--gold3);box-shadow:0 0 10px rgba(212,160,23,0.4);}
+#btn-ok{
+  flex:1;padding:10px;font-family:'Oswald',sans-serif;font-size:14px;
+  letter-spacing:2px;background:var(--gold);color:var(--ink);
+  border:none;border-radius:4px;cursor:pointer;font-weight:700;
+  text-transform:uppercase;transition:all .15s;
+}
+#btn-ok:hover{background:var(--gold2);transform:translateY(-1px);}
+#btn-ok:active{transform:translateY(1px);}
+#fb{
+  margin-top:9px;padding:7px 11px;font-family:'Special Elite',cursive;
+  font-size:15px;border-radius:4px;min-height:34px;transition:all .3s;
+}
+#fb.ok{background:rgba(21,90,26,.3);color:#6edf72;border-left:3px solid #22c55e;}
+#fb.err{background:rgba(139,26,26,.3);color:#f87171;border-left:3px solid #ef4444;}
+#fb.trap-fb{background:rgba(139,26,26,.45);color:#fca5a5;border-left:3px solid #dc2626;}
+
+#penalty-overlay{
+  display:none;position:absolute;inset:0;z-index:50;
+  background:rgba(139,26,26,0.92);
+  flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:30px;border-radius:6px;
+}
+#penalty-overlay.show{display:flex;}
+#penalty-overlay h2{font-family:'Special Elite',cursive;font-size:28px;color:#fde68a;margin-bottom:10px;}
+#penalty-overlay p{font-size:15px;color:#fca5a5;line-height:1.7;margin-bottom:20px;}
+#penalty-overlay button{
+  padding:10px 28px;font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:2px;
+  background:#fde68a;color:#1a1008;border:none;border-radius:4px;cursor:pointer;
+  font-weight:700;text-transform:uppercase;
+}
+
+#pw-bar{
+  background:rgba(0,0,0,0.8);border-top:2px solid rgba(184,134,11,0.5);
+  padding:7px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;z-index:2;
+}
+#pw-lbl{
+  font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:3px;
+  color:rgba(212,160,23,0.45);text-transform:uppercase;white-space:nowrap;
+}
+#pw-nums{display:flex;gap:4px;flex-wrap:wrap;align-items:center;}
+.pw-n{
+  min-width:30px;height:38px;padding:0 5px;
+  background:#0e0a04;border:1px solid #3a2a12;border-radius:3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:all .3s;
+}
+.pw-n .nn{font-family:'Courier Prime',monospace;font-size:16px;font-weight:700;color:#3a2a12;line-height:1;}
+.pw-n .nd{width:5px;height:5px;background:#2a1a0a;border-radius:50%;margin-top:3px;}
+.pw-n.lit{background:#1a1208;border-color:var(--gold);animation:popn .4s cubic-bezier(.68,-.55,.27,1.55);}
+.pw-n.lit .nn{color:var(--gold2);}
+.pw-n.lit .nd{background:var(--gold2);}
+.pw-n.trap-lit{background:#2a0808;border-color:var(--red);animation:popn .4s cubic-bezier(.68,-.55,.27,1.55);}
+.pw-n.trap-lit .nn{color:#f87171;}
+.pw-n.trap-lit .nd{background:#f87171;}
+@keyframes popn{0%{transform:scale(.5);opacity:0;}70%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
+
+.overlay-bg{
+  flex:1;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(ellipse at center,#3a2510 0%,#1a0e04 100%);
+  overflow-y:auto;
+}
+.paper-sheet{
+  background:var(--paper);max-width:680px;width:100%;
+  border-radius:4px;padding:28px 32px;position:relative;
+  box-shadow:6px 6px 0 rgba(0,0,0,.5),12px 12px 0 rgba(0,0,0,.18);
+}
+.paper-sheet::before{
+  content:'';position:absolute;inset:0;border-radius:4px;pointer-events:none;
+  background:repeating-linear-gradient(transparent,transparent 27px,rgba(0,80,160,0.07) 27px,rgba(0,80,160,0.07) 28px);
+}
+.ps-stamp{
+  position:absolute;top:20px;right:20px;
+  border:3px solid var(--red);border-radius:3px;padding:4px 10px;
+  font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;
+  color:var(--red);text-transform:uppercase;letter-spacing:2px;
+  transform:rotate(8deg);opacity:.65;
+}
+.ps-case{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:4px;color:var(--gold);text-transform:uppercase;margin-bottom:5px;}
+.ps-title{font-family:'Special Elite',cursive;font-size:32px;color:var(--ink);line-height:1.2;margin-bottom:4px;}
+.ps-hr{border:none;border-top:2px dashed var(--paper3);margin:14px 0;}
+.ps-brief{font-size:13px;line-height:1.9;color:#2a1a06;border-left:3px solid var(--gold);padding:9px 13px;background:rgba(0,0,0,0.04);font-style:italic;margin-bottom:18px;}
+
+.alfa-lbl{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);text-align:center;margin-bottom:9px;}
+.alfa-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-bottom:18px;}
+.alfa-cell{background:var(--paper2);border:1px solid var(--paper3);border-radius:2px;text-align:center;padding:5px 2px;}
+.alfa-cell .al{font-size:15px;font-weight:700;color:var(--red);display:block;}
+.alfa-cell .an{font-size:10px;color:#5a3a12;}
+
+.big-btn{
+  width:100%;padding:13px;font-family:'Special Elite',cursive;font-size:20px;
+  letter-spacing:3px;background:var(--ink);color:var(--gold2);
+  border:2px solid var(--gold);border-radius:4px;cursor:pointer;
+  text-transform:uppercase;transition:all .2s;box-shadow:4px 4px 0 var(--gold);
+}
+.big-btn:hover{background:#2d1a08;transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--gold);}
+.big-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--gold);}
+.big-btn.gold{background:var(--gold);color:var(--ink);box-shadow:4px 4px 0 #7a5500;}
+.big-btn.gold:hover{background:var(--gold2);box-shadow:6px 6px 0 #7a5500;}
+
+.decode-section{margin-bottom:18px;}
+.decode-section-lbl{
+  font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--red);margin-bottom:8px;
+}
+.nums-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:4px;}
+.nr-box{
+  background:var(--ink);border:2px solid var(--gold);border-radius:4px;
+  padding:8px 11px;font-family:'Special Elite',cursive;font-size:22px;
+  color:var(--gold2);min-width:44px;text-align:center;
+  box-shadow:2px 2px 0 rgba(0,0,0,.4);
+}
+#decode-inp{
+  width:100%;padding:12px;font-family:'Special Elite',cursive;font-size:20px;
+  letter-spacing:4px;text-align:center;background:rgba(0,0,0,0.04);
+  border:2px dashed var(--paper3);border-radius:4px;color:var(--ink);
+  outline:none;text-transform:uppercase;transition:border-color .2s;
+}
+#decode-inp:focus{border-color:var(--gold);border-style:solid;}
+#decode-fb{
+  margin-top:10px;padding:9px 13px;font-family:'Special Elite',cursive;
+  font-size:16px;border-radius:4px;min-height:38px;transition:all .3s;
+}
+#decode-fb.ok{background:rgba(21,90,26,.15);color:var(--green);border-left:3px solid var(--green);}
+#decode-fb.err{background:rgba(139,26,26,.1);color:var(--red);border-left:3px solid var(--red);}
+
+.cofre-emoji{font-size:90px;display:block;text-align:center;animation:cpulse 1.5s infinite;}
+@keyframes cpulse{0%,100%{transform:scale(1);}50%{transform:scale(1.07) rotate(-2deg);}}
+.cofre-pw-strip{
+  display:block;padding:9px 22px;background:var(--ink);color:var(--gold2);
+  font-family:'Special Elite',cursive;font-size:24px;letter-spacing:5px;
+  border:2px solid var(--gold);margin:12px 0;border-radius:2px;text-align:center;
+  word-break:break-all;
+}
+
+.trophy{font-size:80px;display:block;text-align:center;animation:trophyIn .8s cubic-bezier(.68,-.55,.27,1.55);}
+@keyframes trophyIn{0%{transform:scale(0) rotate(-30deg);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.final-title{font-family:'Special Elite',cursive;font-size:44px;color:var(--gold2);text-align:center;margin:10px 0 4px;}
+.final-sub{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:4px;color:var(--ink);text-transform:uppercase;text-align:center;margin-bottom:16px;}
+
+.confete{position:fixed;top:-10px;z-index:9999;border-radius:1px;animation:cair linear forwards;pointer-events:none;}
+@keyframes cair{to{transform:translateY(100vh) rotate(720deg);}}
+
+.diff-tag{
+  display:inline-block;font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;padding:2px 8px;border-radius:2px;margin-bottom:6px;
+}
+.diff-facil{background:rgba(21,90,26,0.2);color:#22c55e;border:1px solid rgba(34,197,94,0.3);}
+.diff-medio{background:rgba(184,134,11,0.2);color:#d4a017;border:1px solid rgba(184,134,11,0.4);}
+.diff-dificil{background:rgba(139,26,26,0.25);color:#f87171;border:1px solid rgba(139,26,26,0.4);}
+.diff-trap{background:rgba(139,26,26,0.45);color:#fca5a5;border:1px solid #8b1a1a;animation:pulse-red 1s infinite;}
+
+/* Phase progress bar */
+#phase-progress{
+  display:flex;align-items:center;gap:6px;
+  font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;
+  color:rgba(212,160,23,0.55);text-transform:uppercase;
+}
+.phase-dot{
+  width:10px;height:10px;border-radius:50%;
+  border:2px solid rgba(184,134,11,0.3);background:transparent;
+  transition:all .4s;
+}
+.phase-dot.done{background:var(--gold2);border-color:var(--gold2);}
+.phase-dot.active{background:var(--gold3);border-color:var(--gold);animation:pulse-gold .8s infinite;}
+@keyframes pulse-gold{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,0.5);}50%{box-shadow:0 0 0 4px rgba(212,160,23,0);}}
+</style>
+</head>
+<body>
+
+<!-- ========== INTRO ========== -->
+<div id="s-intro" class="screen active">
+  <div class="overlay-bg">
+    <div class="paper-sheet" style="transform:rotate(-0.5deg);">
+      <div class="ps-stamp">Confidencial</div>
+      <p class="ps-case">Agência SESI — Caso #007</p>
+      <h1 class="ps-title">🔐 O Cofre Mestre<br>FERA SESI</h1>
+      <div class="ps-hr"></div>
+      <p class="ps-brief">
+        Agente — você terá <strong>4 missões secretas</strong> para completar! Cada missão esconde uma <strong>palavra-passe</strong> codificada em números.<br><br>
+        Resolva os desafios de <strong>Matemática com Iza, Vida Adulta, Desconto e FERA SESI</strong> — use a tabela abaixo só no final de cada fase para descobrir a palavra!<br><br>
+        ⚠️ Cuidado com as <strong>pistas-armadilha</strong>: elas fazem você recuar no mapa!
+      </p>
+      <div class="alfa-lbl">📜 Tabela Secreta (use ao final de cada fase!)</div>
+      <div class="alfa-grid" id="alfa-intro"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <div style="flex:1;min-width:120px;background:rgba(0,0,0,0.06);border:1px solid var(--paper3);border-radius:4px;padding:8px;text-align:center;">
+          <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;">Missão 1</div>
+          <div style="font-family:'Special Elite',cursive;font-size:13px;color:var(--ink);margin-top:2px;">Matemática com Iza</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:rgba(0,0,0,0.06);border:1px solid var(--paper3);border-radius:4px;padding:8px;text-align:center;">
+          <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;">Missão 2</div>
+          <div style="font-family:'Special Elite',cursive;font-size:13px;color:var(--ink);margin-top:2px;">Vida Adulta</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:rgba(0,0,0,0.06);border:1px solid var(--paper3);border-radius:4px;padding:8px;text-align:center;">
+          <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;">Missão 3</div>
+          <div style="font-family:'Special Elite',cursive;font-size:13px;color:var(--ink);margin-top:2px;">Desconto</div>
+        </div>
+        <div style="flex:1;min-width:120px;background:rgba(0,0,0,0.06);border:1px solid var(--paper3);border-radius:4px;padding:8px;text-align:center;">
+          <div style="font-family:'Oswald',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;">Missão 4</div>
+          <div style="font-family:'Special Elite',cursive;font-size:13px;color:var(--ink);margin-top:2px;">FERA SESI</div>
+        </div>
+      </div>
+      <button class="big-btn" onclick="iniciar()">▶ Iniciar Missão</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== JOGO ========== -->
+<div id="s-jogo" class="screen">
+  <div id="board">
+    <div id="particles"></div>
+    <div id="hdr">
+      <div id="hdr-title">🔐 Cofre Mestre FERA SESI</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="phase-progress"></div>
+        <div id="phase-tag">Missão 1</div>
+      </div>
+    </div>
+    <div id="main">
+      <!-- MAP -->
+      <div id="map-panel">
+        <div id="map-lbl">📍 Mapa da Investigação</div>
+        <div id="map-wrap">
+          <div id="penalty-overlay">
+            <h2 id="pen-title">⚠️ ARMADILHA!</h2>
+            <p id="pen-msg">Você caiu na pegadinha! Volte duas casas e perca este número.</p>
+            <button onclick="fecharPenalty()">Continuar →</button>
+          </div>
+          <svg id="map-svg" viewBox="0 0 500 340" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glow"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="500" height="340" fill="rgba(8,16,8,0.7)"/>
+            <g opacity="0.06" stroke="#4a9a4a" stroke-width="0.5">
+              <line x1="0" y1="34" x2="500" y2="34"/><line x1="0" y1="68" x2="500" y2="68"/>
+              <line x1="0" y1="102" x2="500" y2="102"/><line x1="0" y1="136" x2="500" y2="136"/>
+              <line x1="0" y1="170" x2="500" y2="170"/><line x1="0" y1="204" x2="500" y2="204"/>
+              <line x1="0" y1="238" x2="500" y2="238"/><line x1="0" y1="272" x2="500" y2="272"/>
+              <line x1="0" y1="306" x2="500" y2="306"/>
+              <line x1="50" y1="0" x2="50" y2="340"/><line x1="100" y1="0" x2="100" y2="340"/>
+              <line x1="150" y1="0" x2="150" y2="340"/><line x1="200" y1="0" x2="200" y2="340"/>
+              <line x1="250" y1="0" x2="250" y2="340"/><line x1="300" y1="0" x2="300" y2="340"/>
+              <line x1="350" y1="0" x2="350" y2="340"/><line x1="400" y1="0" x2="400" y2="340"/>
+              <line x1="450" y1="0" x2="450" y2="340"/>
+            </g>
+            <polyline id="trail-full" points="" fill="none" stroke="rgba(184,134,11,0.2)" stroke-width="2" stroke-dasharray="8 5"/>
+            <polyline id="trail-done" points="" fill="none" stroke="rgba(34,197,94,0.5)" stroke-width="2.5"/>
+            <g id="fp-group"></g>
+            <g id="mk-group"></g>
+          </svg>
+          <div id="det-map">🕵️</div>
+        </div>
+      </div>
+      <!-- RIGHT -->
+      <div id="rpanel">
+        <div id="det-card">
+          <div id="det-face">🕵️</div>
+          <div>
+            <div id="det-name">Detetive Financeiro</div>
+            <div id="det-status">Seguindo as pistas...</div>
+            <div id="trap-badge">⚠️ PISTA ARMADILHA</div>
+          </div>
+        </div>
+        <div id="clue-card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div class="clue-tag" id="clue-tag">Pista 1</div>
+            <div class="diff-tag" id="diff-tag">Fácil</div>
+          </div>
+          <div id="clue-title">Desafio #1</div>
+          <div id="clue-body"></div>
+          <div id="hint-box"></div>
+        </div>
+        <div id="input-card">
+          <div class="inp-lbl" id="inp-lbl">🔢 Qual é o resultado?</div>
+          <div id="inp-row">
+            <input id="resposta" type="number" min="0" step="0.01" placeholder="0">
+            <button id="btn-ok" onclick="verificar()">Confirmar ▶</button>
+          </div>
+          <div id="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="pw-bar">
+    <div id="pw-lbl">Números descobertos:</div>
+    <div id="pw-nums"></div>
+  </div>
+</div>
+
+<!-- ========== DECODE ========== -->
+<div id="s-decode" class="screen">
+  <div class="overlay-bg">
+    <div class="paper-sheet" style="transform:rotate(0.3deg);">
+      <div class="ps-stamp" id="dec-stamp">Missão 1</div>
+      <p class="ps-case" id="dec-case">Decodificação — Missão 1</p>
+      <h2 class="ps-title" style="font-size:26px;" id="dec-title">🔢 Você descobriu os números!</h2>
+      <div class="ps-hr"></div>
+      <div class="decode-section">
+        <div class="decode-section-lbl">Seus números desta missão:</div>
+        <div class="nums-row" id="dec-nums"></div>
+      </div>
+      <div class="decode-section" style="background:rgba(0,0,0,0.05);border:1px solid var(--paper3);border-radius:4px;padding:14px;">
+        <div class="decode-section-lbl" style="text-align:center;margin-bottom:10px;">📜 Tabela Secreta Revelada</div>
+        <div class="alfa-grid" id="alfa-decode"></div>
+        <p style="font-size:12px;color:#5a3a12;text-align:center;font-style:italic;">Use a tabela: encontre cada número e anote a letra correspondente</p>
+      </div>
+      <div class="decode-section">
+        <div class="decode-section-lbl" id="dec-inp-lbl">✏️ Qual palavra os números formam?</div>
+        <input id="decode-inp" type="text" placeholder="Digite a palavra aqui...">
+        <div id="decode-fb"></div>
+      </div>
+      <button class="big-btn gold" onclick="verificarDecode()">✅ Verificar Palavra</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== COFRE (transição entre missões) ========== -->
+<div id="s-cofre" class="screen">
+  <div class="overlay-bg">
+    <div class="paper-sheet" style="transform:rotate(-0.4deg);text-align:center;">
+      <span class="cofre-emoji" id="cofre-ico">🔓</span>
+      <div class="ps-hr"></div>
+      <h2 class="ps-title" style="font-size:26px;" id="cofre-h">Missão Desbloqueada!</h2>
+      <p style="font-size:14px;color:#2a1a06;line-height:1.9;margin-bottom:8px;" id="cofre-p1"></p>
+      <div class="cofre-pw-strip" id="cofre-pw"></div>
+      <p style="font-size:14px;color:#2a1a06;line-height:1.9;margin-bottom:20px;" id="cofre-p2"></p>
+      <button class="big-btn" id="cofre-btn">Continuar →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FINAL ========== -->
+<div id="s-final" class="screen">
+  <div class="overlay-bg">
+    <div class="paper-sheet" style="transform:rotate(-0.3deg);text-align:center;">
+      <span class="trophy">🏆</span>
+      <h1 class="final-title">FERA SESI!</h1>
+      <p class="final-sub">Todas as Missões Concluídas</p>
+      <div class="ps-hr"></div>
+      <p class="ps-brief" style="text-align:center;font-style:normal;" id="final-msg"></p>
+      <div style="font-size:60px;margin:16px 0;">🎖️</div>
+      <button class="big-btn" onclick="reiniciar()">↺ Jogar Novamente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================================================
+//  TABELA
+// ===================================================
+const ALFA={A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,I:9,J:10,K:11,L:12,M:13,N:14,O:15,P:16,Q:17,R:18,S:19,T:20};
+const ALFA_ARR=Object.entries(ALFA);
+
+// ===================================================
+//  4 FASES — palavras-passe obrigatórias
+//
+//  Missão 1 → MATEMATICA COM IZA (dividida em MATEMATICA)
+//    Letras usadas A-T → M=13,A=1,T=20,E=5,M=13,A=1,T=20,I=9,C=3,A=1
+//    Palavra da fase: MATEMATICA
+//    (COM IZA é o tema da missão)
+//
+//  Missão 2 → VIDA ADULTA
+//    V, I, D, A — V não está na tabela (A-T), então usamos VIDA sem V
+//    Vamos usar → CAPITAL: C=3,A=1,P=16,I=9,T=20,A=1,L=12  (as letras que estão na tabela)
+//    Revisão: VIDA ADULTA → palavra que usa só A-T:
+//    Tentativa: DIETA → D=4,I=9,E=5,T=20,A=1  NÃO, muito curta
+//    Melhor: CAPITAL → C=3,A=1,P=16,I=9,T=20,A=1,L=12
+//    Ou: PLANEJAMENTO → P=16,L=12,A=1,N=14,... não cabe
+//    Usamos: POUPANCA → P=16,O=15,... O=15 não tem na tabela A-T
+//    A tabela só tem A=1..T=20. Letras fora: U,V,W,X,Y,Z
+//    Missão 2 → CAPITAL (tema Vida Adulta, senha é CAPITAL)
+//
+//  Missão 3 → DESCONTO
+//    D=4,E=5,S=19,C=3,O=15,N=14,T=20,O=15
+//
+//  Missão 4 → FERA SESI  → tema
+//    Senha: TESOIRO → T=20,E=5,S=19,O não tá (15 sim está: O=15),I=9,R=18,O=15
+//    Vamos usar: FINANCEIRO → F=6,I=9,N=14,A=1,N=14,C=3,E=5,I=9,R=18,O= (sem)
+//    Melhor: MATEMATICA (já usada), DESCONTO (já usada)
+//    Missão 4 senha: FERA → F=6,E=5,R=18,A=1  (FERA do FERA SESI)
+//    Mas muito curta (4). Podemos usar: AGENTE → A=1,G=7,E=5,N=14,T=20,E=5
+//    Missão 4 senha: AGENTE
+// ===================================================
+
+const FASES = [
+  {
+    // MISSÃO 1 — tema: MATEMÁTICA COM IZA
+    num: 1,
+    label: 'Missão 1 — Matemática com Iza',
+    phaseTag: 'Missão 1 — Matemática com Iza',
+    emojiBanner: '📐',
+    answer: 'MATEMATICA',
+    word: ['M','A','T','E','M','A','T','I','C','A'],
+    intro: 'Nesta missão você embarca na jornada de <strong>Matemática com Iza</strong>! Resolva os cálculos de porcentagem e juros para descobrir os números secretos.',
+    unlockMsg: 'Você decodificou a senha da Missão 1!',
+    nextMsg: 'Agora a <strong>Missão 2: Vida Adulta</strong> aguarda você... 🏠<br>Prepare-se para desafios do dia a dia financeiro!',
+    nextBtn: 'Missão 2: Vida Adulta →',
+    nextFn: 'iniciarFase2',
+    wp: [
+      [50,300],[120,230],[200,280],[280,200],[360,250],
+      [430,160],[380,80],[270,110],[150,75],[60,140]
+    ]
+  },
+  {
+    // MISSÃO 2 — tema: VIDA ADULTA
+    num: 2,
+    label: 'Missão 2 — Vida Adulta',
+    phaseTag: 'Missão 2 — Vida Adulta',
+    emojiBanner: '🏠',
+    answer: 'CAPITAL',
+    word: ['C','A','P','I','T','A','L'],
+    intro: 'Bem-vindo à <strong>Vida Adulta</strong>, Agente! Descubra os segredos das finanças do cotidiano: conta no banco, aluguel, parcelas e mais.',
+    unlockMsg: 'Você decodificou a senha da Missão 2!',
+    nextMsg: 'Excelente! Agora a <strong>Missão 3: Desconto</strong> está liberada! 🛒<br>Será que você sabe mesmo calcular um desconto?',
+    nextBtn: 'Missão 3: Desconto →',
+    nextFn: 'iniciarFase3',
+    wp: [
+      [65,295],[155,215],[245,270],[330,180],[420,240],
+      [460,140],[370,75],[130,65]
+    ]
+  },
+  {
+    // MISSÃO 3 — tema: DESCONTO
+    num: 3,
+    label: 'Missão 3 — Desconto',
+    phaseTag: 'Missão 3 — Desconto',
+    emojiBanner: '🏷️',
+    answer: 'DESCONTO',
+    word: ['D','E','S','C','O','N','T','O'],
+    intro: 'Chegou a hora da <strong>Missão Desconto</strong>! Calcule descontos, preços com desconto, promoções e cascatas de desconto para descobrir todos os números.',
+    unlockMsg: 'Você decodificou a senha da Missão 3!',
+    nextMsg: 'Incrível, Agente! A <strong>Missão Final: FERA SESI</strong> está prestes a ser revelada! 🔐<br>Esta é a última barreira para abrir o Cofre Mestre!',
+    nextBtn: 'Missão Final: FERA SESI →',
+    nextFn: 'iniciarFase4',
+    wp: [
+      [70,300],[170,210],[270,265],[375,180],
+      [450,245],[400,125],[260,75],[100,150]
+    ]
+  },
+  {
+    // MISSÃO 4 — tema: FERA SESI
+    num: 4,
+    label: 'Missão 4 — FERA SESI',
+    phaseTag: 'Missão 4 — FERA SESI 🏆',
+    emojiBanner: '🏆',
+    answer: 'AGENTE',
+    word: ['A','G','E','N','T','E'],
+    intro: 'Esta é a <strong>Missão Final — FERA SESI</strong>! Somente os melhores agentes financeiros chegam aqui. Resolva os últimos desafios e abra o Cofre Mestre!',
+    unlockMsg: 'COFRE MESTRE ABERTO! Você descobriu a última senha!',
+    nextMsg: '🏆 Você é um verdadeiro <strong>FERA SESI</strong>! Missão cumprida, Agente!',
+    nextBtn: 'Ver Resultado Final →',
+    nextFn: 'mostrarFinal',
+    wp: [
+      [60,290],[160,220],[260,280],[360,190],
+      [450,250],[410,110],[230,80]
+    ]
+  }
+];
+
+// ===================================================
+//  QUESTÕES POR MISSÃO
+// ===================================================
+
+// MISSÃO 1 — MATEMATICA → M(13) A(1) T(20) E(5) M(13) A(1) T(20) I(9) C(3) A(1)
+const QUESTOES1 = [
+  // Pista 1 → M = 13
+  {
+    tipo:'porcentagem', dificuldade:'Fácil',
+    titulo:'Matemática com Iza — Porcentagem',
+    html:`A professora Iza aplicou uma prova com <strong>100 questões</strong>.<br>Mariana acertou <strong>13%</strong> da prova.<br>Quantas questões Mariana <strong>acertou</strong>?`,
+    resposta:13, numero:13,
+    hint:'Acertos = 100 × 13 ÷ 100. Lembre: 13% de 100 é sempre 13!',
+    inpLbl:'📝 Questões acertadas:',
+    isTrap:false
+  },
+  // Pista 2 → A = 1
+  {
+    tipo:'juros', dificuldade:'Fácil',
+    titulo:'Iza e a Poupança',
+    html:`Iza depositou <strong>R$ 100,00</strong> na poupança a <strong>1% ao mês</strong> de juros simples por <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong> obtido?`,
+    resposta:1, numero:1,
+    hint:'J = C × i × t → J = 100 × 0,01 × 1.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 3 → T = 20  (ARMADILHA)
+  {
+    tipo:'porcentagem', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Salário da Professora',
+    html:`Iza recebe <strong>R$ 100,00</strong> por aula e deu <strong>20 aulas</strong>.<br>Porém, ela paga <strong>2% de imposto</strong> sobre o total ganho.<br>Qual é o <strong>valor do imposto</strong> que Iza paga?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Cuidado: calcule sobre o total, não por aula!</em>`,
+    resposta:40, numero:20,
+    hint:'⚠️ Total = 100 × 20 = R$ 2.000. Imposto = 2.000 × 2 ÷ 100 = R$ 40.',
+    inpLbl:'💰 Valor do imposto (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DA IZA!',
+    trapMsg:'Muita gente confunde e calcula o imposto por aula! O correto é calcular sobre o total: R$ 2.000 × 2% = R$ 40. Volte 2 casas!'
+  },
+  // Pista 4 → E = 5
+  {
+    tipo:'juros', dificuldade:'Médio',
+    titulo:'Desconto na Apostila',
+    html:`Iza comprou uma apostila de <strong>R$ 50,00</strong> com <strong>10% de desconto</strong>.<br>Qual foi o <strong>valor do desconto</strong>?`,
+    resposta:5, numero:5,
+    hint:'Desconto = 50 × 10 ÷ 100.',
+    inpLbl:'💰 Valor do desconto (R$):',
+    isTrap:false
+  },
+  // Pista 5 → M = 13
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Turma da Iza',
+    html:`A turma de Iza tem <strong>100 alunos</strong>.<br><strong>13%</strong> tiraram nota máxima na prova de porcentagem.<br>Quantos alunos tiraram <strong>nota máxima</strong>?`,
+    resposta:13, numero:13,
+    hint:'13% de 100 = 100 × 13 ÷ 100.',
+    inpLbl:'👩‍🏫 Alunos com nota máxima:',
+    isTrap:false
+  },
+  // Pista 6 → A = 1  (ARMADILHA)
+  {
+    tipo:'logica', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Material Escolar Parcelado',
+    html:`Iza comprou materiais escolares por <strong>R$ 6,00</strong> em <strong>6 parcelas sem juros</strong>.<br>Qual é o valor de <strong>cada parcela</strong>?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Não erre a divisão!</em>`,
+    resposta:1, numero:1,
+    hint:'⚠️ Sem juros = mesmo total dividido pelas parcelas. 6 ÷ 6 = 1.',
+    inpLbl:'💰 Valor de cada parcela (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DO PARCELAMENTO!',
+    trapMsg:'6 ÷ 6 = 1. Sem juros, o valor total não muda! O correto é R$ 1,00. Volte 2 casas!'
+  },
+  // Pista 7 → T = 20
+  {
+    tipo:'juros', dificuldade:'Difícil',
+    titulo:'Investimento da Escola',
+    html:`A escola investiu <strong>R$ 1.000,00</strong> a <strong>2% ao mês</strong> de juros simples.<br>Após <strong>1 mês</strong>, qual foi o <strong>juro total</strong>?`,
+    resposta:20, numero:20,
+    hint:'J = 1000 × 0,02 × 1 = R$ 20.',
+    inpLbl:'💰 Juro total (R$):',
+    isTrap:false
+  },
+  // Pista 8 → I = 9
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Notas da Turma',
+    html:`De <strong>100 questões</strong> na prova, um aluno errou <strong>91</strong>.<br>Qual foi a <strong>porcentagem de acertos</strong>?`,
+    resposta:9, numero:9,
+    hint:'Acertos = 100 − 91 = 9. Porcentagem = 9%.',
+    inpLbl:'📊 Porcentagem de acertos (%):',
+    isTrap:false
+  },
+  // Pista 9 → C = 3
+  {
+    tipo:'porcentagem', dificuldade:'Difícil',
+    titulo:'Comissão de Iza',
+    html:`Iza ganha <strong>3% de comissão</strong> por cada livro vendido.<br>Se um livro custa <strong>R$ 100,00</strong>, qual é a <strong>comissão</strong>?`,
+    resposta:3, numero:3,
+    hint:'Comissão = 100 × 3 ÷ 100 = R$ 3.',
+    inpLbl:'💰 Comissão (R$):',
+    isTrap:false
+  },
+  // Pista 10 → A = 1
+  {
+    tipo:'juros', dificuldade:'Difícil',
+    titulo:'Último Desafio de Iza',
+    html:`Um capital de <strong>R$ 200,00</strong> gerou um juro de <strong>R$ 2,00</strong> em <strong>1 mês</strong>.<br>Qual foi a <strong>taxa de juros mensal</strong> (%)?`,
+    resposta:1, numero:1,
+    hint:'i = J ÷ (C × t) = 2 ÷ (200 × 1) = 0,01 = 1%.',
+    inpLbl:'📊 Taxa de juros (%):',
+    isTrap:false
+  }
+];
+
+// MISSÃO 2 — CAPITAL → C(3) A(1) P(16) I(9) T(20) A(1) L(12)
+const QUESTOES2 = [
+  // Pista 1 → C = 3
+  {
+    tipo:'porcentagem', dificuldade:'Fácil',
+    titulo:'Vida Adulta: Desconto no Aluguel',
+    html:`O aluguel era <strong>R$ 100,00</strong> e o proprietário deu <strong>3% de desconto</strong> na primeira mensalidade.<br>Qual foi o <strong>valor do desconto</strong>?`,
+    resposta:3, numero:3,
+    hint:'Desconto = 100 × 3 ÷ 100.',
+    inpLbl:'💰 Valor do desconto (R$):',
+    isTrap:false
+  },
+  // Pista 2 → A = 1
+  {
+    tipo:'juros', dificuldade:'Fácil',
+    titulo:'Poupança Adulta',
+    html:`Um adulto guardou <strong>R$ 50,00</strong> na poupança a <strong>2% ao mês</strong> por <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong>?`,
+    resposta:1, numero:1,
+    hint:'J = 50 × 0,02 × 1 = R$ 1.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 3 → P = 16  (ARMADILHA)
+  {
+    tipo:'porcentagem', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Aumento de Aluguel',
+    html:`O aluguel de <strong>R$ 800,00</strong> recebeu um <strong>aumento de 20%</strong>.<br>Qual é o <strong>valor do aumento</strong>?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Atenção: quer o aumento, não o novo valor!</em>`,
+    resposta:160, numero:16,
+    hint:'⚠️ Aumento = 800 × 20 ÷ 100 = R$ 160. Não confunda com o novo valor (R$ 960)!',
+    inpLbl:'💰 Valor do aumento (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DO ALUGUEL!',
+    trapMsg:'O novo aluguel seria R$ 960, mas o AUMENTO é apenas R$ 160. Muita gente confunde! Volte 2 casas!'
+  },
+  // Pista 4 → I = 9
+  {
+    tipo:'juros', dificuldade:'Médio',
+    titulo:'Empréstimo para Reforma',
+    html:`Para reformar a casa, um adulto pegou <strong>R$ 300,00</strong> a <strong>3% ao mês</strong> por <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong>?`,
+    resposta:9, numero:9,
+    hint:'J = 300 × 0,03 × 1 = R$ 9.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 5 → T = 20
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Conta de Luz com Taxa',
+    html:`A conta de luz foi <strong>R$ 1.000,00</strong>. O governo cobrou <strong>2% de imposto</strong> sobre o valor.<br>Qual foi o <strong>valor do imposto</strong>?`,
+    resposta:20, numero:20,
+    hint:'Imposto = 1.000 × 2 ÷ 100.',
+    inpLbl:'💰 Valor do imposto (R$):',
+    isTrap:false
+  },
+  // Pista 6 → A = 1  (ARMADILHA)
+  {
+    tipo:'logica', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Conta Dividida',
+    html:`Três amigos dividiram igualmente uma conta de <strong>R$ 3,00</strong>.<br>Quanto cada um <strong>pagou</strong>?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Parece fácil, mas não caia na distração!</em>`,
+    resposta:1, numero:1,
+    hint:'⚠️ R$ 3,00 ÷ 3 pessoas = R$ 1,00 cada.',
+    inpLbl:'💰 Valor pago por cada (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DA CONTA!',
+    trapMsg:'Simples assim: 3 ÷ 3 = 1. Às vezes o mais simples pega desprevenido! Volte 2 casas!'
+  },
+  // Pista 7 → L = 12
+  {
+    tipo:'juros', dificuldade:'Difícil',
+    titulo:'Financiamento do Carro',
+    html:`Um adulto financiou um carro aplicando <strong>R$ 200,00</strong> a <strong>2% ao mês</strong> de juros simples por <strong>3 meses</strong>.<br>Qual foi o <strong>juro total</strong>?`,
+    resposta:12, numero:12,
+    hint:'J = 200 × 0,02 × 3 = R$ 12.',
+    inpLbl:'💰 Juro total (R$):',
+    isTrap:false
+  }
+];
+
+// MISSÃO 3 — DESCONTO → D(4) E(5) S(19) C(3) O(15) N(14) T(20) O(15)
+const QUESTOES3 = [
+  // Pista 1 → D = 4
+  {
+    tipo:'porcentagem', dificuldade:'Fácil',
+    titulo:'Desconto no Supermercado',
+    html:`Um produto de <strong>R$ 80,00</strong> está com <strong>5% de desconto</strong>.<br>Qual é o <strong>valor do desconto</strong>?`,
+    resposta:4, numero:4,
+    hint:'Desconto = 80 × 5 ÷ 100 = R$ 4.',
+    inpLbl:'💰 Valor do desconto (R$):',
+    isTrap:false
+  },
+  // Pista 2 → E = 5
+  {
+    tipo:'juros', dificuldade:'Fácil',
+    titulo:'Rendimento da Poupança',
+    html:`Uma poupança rendeu <strong>1% ao mês</strong> sobre <strong>R$ 500,00</strong> durante <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong>?`,
+    resposta:5, numero:5,
+    hint:'J = 500 × 0,01 × 1 = R$ 5.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 3 → S = 19  (ARMADILHA)
+  {
+    tipo:'juros', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Juro ou Montante?',
+    html:`Um capital de <strong>R$ 100,00</strong> foi aplicado a <strong>3% ao mês</strong> por <strong>3 meses</strong>.<br>Qual é o <strong>valor do JURO</strong> (não o total!)?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Cuidado: não confunda o juro com o montante!</em>`,
+    resposta:9, numero:19,
+    hint:'⚠️ J = 100 × 0,03 × 3 = R$ 9. Montante = 109, mas o JURO é 9. Não some o capital!',
+    inpLbl:'💰 Apenas o juro (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DO MONTANTE!',
+    trapMsg:'O montante é R$ 109, mas o JURO é apenas R$ 9. Sempre separe juro de montante! Volte 2 casas!'
+  },
+  // Pista 4 → C = 3
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Comissão do Vendedor',
+    html:`Um vendedor ganha <strong>3% de comissão</strong> por venda.<br>Se vendeu <strong>R$ 100,00</strong>, qual foi a <strong>comissão</strong>?`,
+    resposta:3, numero:3,
+    hint:'Comissão = 100 × 3 ÷ 100 = R$ 3.',
+    inpLbl:'💰 Valor da comissão (R$):',
+    isTrap:false
+  },
+  // Pista 5 → O = 15
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Promoção Relâmpago',
+    html:`Um videogame de <strong>R$ 300,00</strong> entrou em promoção com <strong>5% de desconto</strong>.<br>Qual é o <strong>valor do desconto</strong>?`,
+    resposta:15, numero:15,
+    hint:'Desconto = 300 × 5 ÷ 100 = R$ 15.',
+    inpLbl:'💰 Valor do desconto (R$):',
+    isTrap:false
+  },
+  // Pista 6 → N = 14  (ARMADILHA)
+  {
+    tipo:'porcentagem', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha: Desconto em Cascata',
+    html:`Um produto de <strong>R$ 200,00</strong> tem <strong>10% de desconto</strong> e depois mais <strong>2%</strong> sobre o preço já descontado.<br>Qual é o <strong>segundo desconto</strong> em reais?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ O segundo desconto é sobre o preço já reduzido!</em>`,
+    resposta:3.6, numero:14,
+    hint:'⚠️ Passo 1: 200 − 10% = R$ 180. Passo 2: 2% de 180 = R$ 3,60. Não aplique os dois % sobre R$ 200!',
+    inpLbl:'💰 Segundo desconto (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DA CASCATA!',
+    trapMsg:'Desconto em cascata ≠ soma de porcentagens! O segundo % é sobre R$ 180. Correto: R$ 3,60. Volte 2 casas!'
+  },
+  // Pista 7 → T = 20
+  {
+    tipo:'juros', dificuldade:'Difícil',
+    titulo:'Capital Investido',
+    html:`Um investidor aplicou dinheiro a <strong>4% ao mês</strong>.<br>Após <strong>5 meses</strong> o juro foi <strong>R$ 400,00</strong>.<br>Qual foi o <strong>capital inicial</strong>?`,
+    resposta:2000, numero:20,
+    hint:'C = J ÷ (i × t) = 400 ÷ (0,04 × 5) = R$ 2.000.',
+    inpLbl:'💰 Capital inicial (R$):',
+    isTrap:false
+  },
+  // Pista 8 → O = 15
+  {
+    tipo:'porcentagem', dificuldade:'Difícil',
+    titulo:'Imposto sobre Rendimento',
+    html:`Um fundo rendeu <strong>R$ 300,00</strong>. O imposto foi de <strong>5% sobre o juro</strong>.<br>Qual é o <strong>valor do imposto</strong>?`,
+    resposta:15, numero:15,
+    hint:'Imposto = 300 × 5 ÷ 100 = R$ 15.',
+    inpLbl:'💰 Valor do imposto (R$):',
+    isTrap:false
+  }
+];
+
+// MISSÃO 4 — FERA SESI — senha AGENTE → A(1) G(7) E(5) N(14) T(20) E(5)
+const QUESTOES4 = [
+  // Pista 1 → A = 1
+  {
+    tipo:'juros', dificuldade:'Fácil',
+    titulo:'FERA SESI: Primeiro Desafio',
+    html:`O agente FERA investiu <strong>R$ 100,00</strong> a <strong>1% ao mês</strong> por <strong>1 mês</strong>.<br>Qual foi o <strong>juro obtido</strong>?`,
+    resposta:1, numero:1,
+    hint:'J = 100 × 0,01 × 1 = R$ 1.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 2 → G = 7
+  {
+    tipo:'porcentagem', dificuldade:'Fácil',
+    titulo:'Desconto do SESI',
+    html:`O SESI oferece <strong>7% de desconto</strong> em um produto de <strong>R$ 100,00</strong>.<br>Qual é o <strong>valor do desconto</strong>?`,
+    resposta:7, numero:7,
+    hint:'Desconto = 100 × 7 ÷ 100 = R$ 7.',
+    inpLbl:'💰 Valor do desconto (R$):',
+    isTrap:false
+  },
+  // Pista 3 → E = 5  (ARMADILHA)
+  {
+    tipo:'porcentagem', dificuldade:'Armadilha',
+    titulo:'⚠️ Armadilha FERA: Lucro ou Receita?',
+    html:`A empresa FERA faturou <strong>R$ 500,00</strong> e teve <strong>1% de lucro</strong> sobre o faturamento.<br>Qual foi o <strong>valor do lucro</strong>?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Não confunda lucro com faturamento!</em>`,
+    resposta:5, numero:5,
+    hint:'⚠️ Lucro = 500 × 1 ÷ 100 = R$ 5. O faturamento é R$ 500, o LUCRO é apenas R$ 5!',
+    inpLbl:'💰 Valor do lucro (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ARMADILHA DO LUCRO!',
+    trapMsg:'Faturamento ≠ Lucro! R$ 500 × 1% = R$ 5 de lucro. Muita gente confunde os dois! Volte 2 casas!'
+  },
+  // Pista 4 → N = 14
+  {
+    tipo:'juros', dificuldade:'Médio',
+    titulo:'Empréstimo dos Agentes',
+    html:`Um agente FERA tomou <strong>R$ 700,00</strong> a <strong>2% ao mês</strong> por <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong>?`,
+    resposta:14, numero:14,
+    hint:'J = 700 × 0,02 × 1 = R$ 14.',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:false
+  },
+  // Pista 5 → T = 20
+  {
+    tipo:'porcentagem', dificuldade:'Médio',
+    titulo:'Meta do SESI',
+    html:`O SESI atingiu <strong>20% da meta</strong> de arrecadação de <strong>R$ 100,00</strong>.<br>Quanto foi <strong>arrecadado</strong>?`,
+    resposta:20, numero:20,
+    hint:'Arrecadado = 100 × 20 ÷ 100 = R$ 20.',
+    inpLbl:'💰 Valor arrecadado (R$):',
+    isTrap:false
+  },
+  // Pista 6 → E = 5  (ARMADILHA FINAL)
+  {
+    tipo:'juros', dificuldade:'Armadilha',
+    titulo:'⚠️ Última Armadilha: Rendimento Final',
+    html:`No último desafio, <strong>R$ 500,00</strong> foram aplicados a <strong>1% ao mês</strong> por <strong>1 mês</strong>.<br>Qual foi o <strong>juro</strong>?<br><br><em style="color:#8b1a1a;font-size:12px;">⚠️ Esta é a armadilha final! Não perca agora!</em>`,
+    resposta:5, numero:5,
+    hint:'⚠️ J = 500 × 0,01 × 1 = R$ 5. Simples, mas concentre-se!',
+    inpLbl:'💰 Valor do juro (R$):',
+    isTrap:true,
+    trapTitle:'⚠️ ÚLTIMA ARMADILHA!',
+    trapMsg:'Tão perto do Cofre Mestre! R$ 500 × 1% = R$ 5. Não some o capital! Volte 2 casas!'
+  }
+];
+
+const TODAS_QUESTOES = [QUESTOES1, QUESTOES2, QUESTOES3, QUESTOES4];
+
+// ===================================================
+//  ESTADO
+// ===================================================
+let fase=0; // índice 0-3
+let step=0;
+let numsPhase=[[], [], [], []];
+let detPos={x:30,y:320};
+let penaltyPending=false;
+let penaltyStep=0;
+let errCount=0;
+
+const STATUSES=[
+  'Analisando documentos...','Rastreando pista financeira...',
+  'Calculando valores suspeitos...','Seguindo as pegadas...',
+  'O cofre está próximo...','Decifrando o próximo código...',
+  'Quase chegando lá!','Última pista na mira...',
+  'Missão quase concluída!','Concentre-se, Agente!',
+];
+
+// ===================================================
+//  ALFA TABLES
+// ===================================================
+function buildAlfa(id){
+  const c=document.getElementById(id);
+  if(!c)return; c.innerHTML='';
+  ALFA_ARR.forEach(([l,n])=>{
+    const d=document.createElement('div');d.className='alfa-cell';
+    d.innerHTML=`<span class="al">${l}</span><span class="an">${n}</span>`;
+    c.appendChild(d);
+  });
+}
+buildAlfa('alfa-intro');
+
+// ===================================================
+//  HELPERS
+// ===================================================
+function getFase(){return FASES[fase];}
+function getWP(){return FASES[fase].wp;}
+function getNums(){return numsPhase[fase];}
+function getQuestoes(){return TODAS_QUESTOES[fase];}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ===================================================
+//  PHASE PROGRESS DOTS
+// ===================================================
+function buildPhaseProgress(){
+  const c=document.getElementById('phase-progress');
+  c.innerHTML='';
+  FASES.forEach((f,i)=>{
+    const d=document.createElement('div');
+    d.className='phase-dot'+(i<fase?'done':(i===fase?'active':''));
+    d.title=f.label;
+    c.appendChild(d);
+  });
+}
+
+// ===================================================
+//  MAP
+// ===================================================
+function setupMap(){
+  const wps=getWP();
+  document.getElementById('mk-group').innerHTML='';
+  document.getElementById('fp-group').innerHTML='';
+  document.getElementById('trail-full').setAttribute('points',wps.map(p=>p.join(',')).join(' '));
+  document.getElementById('trail-done').setAttribute('points','');
+  wps.forEach((_,i)=>mkMarker(i,i===0?'current':'pending'));
+  detPos={x:wps[0][0],y:wps[0][1]};
+  const d=document.getElementById('det-map');
+  d.style.transition='none';
+  positionDet(wps[0][0],wps[0][1]);
+}
+
+function mkMarker(i,state){
+  const wps=getWP();
+  const [cx,cy]=wps[i];
+  const svg=document.getElementById('mk-group');
+  const old=document.getElementById('svmk'+i);
+  if(old)old.remove();
+  const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.setAttribute('id','svmk'+i);
+  const colors={
+    pending:{fill:'#0a0e06',stroke:'#3a3010',text:'#3a3010'},
+    current:{fill:'#1a2a0a',stroke:'#d4a017',text:'#d4a017'},
+    done:   {fill:'#0a2a0a',stroke:'#22c55e',text:'#22c55e'},
+    trap:   {fill:'#2a0808',stroke:'#ef4444',text:'#f87171'},
+    revert: {fill:'#1a0a0a',stroke:'#dc2626',text:'#fca5a5'},
+  };
+  const c=colors[state]||colors.pending;
+  const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r','17');
+  circle.setAttribute('fill',c.fill);circle.setAttribute('stroke',c.stroke);circle.setAttribute('stroke-width','2');
+  if(state==='current')circle.setAttribute('filter','url(#glow)');
+  const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+  txt.setAttribute('x',cx);txt.setAttribute('y',cy+5);txt.setAttribute('text-anchor','middle');
+  txt.setAttribute('font-family','Oswald,sans-serif');txt.setAttribute('font-size','13');
+  txt.setAttribute('font-weight','700');txt.setAttribute('fill',c.text);
+  txt.textContent=state==='done'?'✓':(state==='trap'?'⚠':(i+1));
+  g.appendChild(circle);g.appendChild(txt);
+  svg.appendChild(g);
+  if(state==='done'||state==='current'){
+    const pts=getWP().slice(0,i+1).map(p=>p.join(',')).join(' ');
+    document.getElementById('trail-done').setAttribute('points',pts);
+  }
+}
+
+function positionDet(x,y){
+  const wrap=document.getElementById('map-wrap');
+  const r=wrap.getBoundingClientRect();
+  const sx=r.width/500,sy=r.height/340;
+  const d=document.getElementById('det-map');
+  d.style.left=(x*sx)+'px';
+  d.style.top=(y*sy)+'px';
+}
+
+function moveDet(toX,toY){
+  const from={...detPos};
+  spawnFP(from,{x:toX,y:toY});
+  const d=document.getElementById('det-map');
+  d.style.transition='left 1s cubic-bezier(.68,-.55,.27,1.55),top 1s cubic-bezier(.68,-.55,.27,1.55)';
+  detPos={x:toX,y:toY};
+  positionDet(toX,toY);
+}
+
+function spawnFP(from,to){
+  const g=document.getElementById('fp-group');
+  const steps=5;
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    const fx=from.x+(to.x-from.x)*t+(Math.random()-0.5)*8;
+    const fy=from.y+(to.y-from.y)*t+(Math.random()-0.5)*8;
+    const el=document.createElementNS('http://www.w3.org/2000/svg','text');
+    el.setAttribute('x',fx);el.setAttribute('y',fy);
+    el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');
+    el.setAttribute('fill','rgba(212,160,23,0.45)');el.setAttribute('opacity','0');
+    el.textContent='👣';
+    g.appendChild(el);
+    setTimeout(()=>{
+      el.setAttribute('opacity','0.7');
+      setTimeout(()=>el.setAttribute('opacity','0.2'),1800);
+    },i*140);
+  }
+}
+
+// ===================================================
+//  PASSWORD BAR
+// ===================================================
+function buildPwBar(){
+  const word=getFase().word;
+  const nums=getNums();
+  const c=document.getElementById('pw-nums');
+  c.innerHTML='';
+  word.forEach((_,i)=>{
+    const b=document.createElement('div');
+    b.className='pw-n'+(i<nums.length?' lit':'');
+    b.id='pwn'+i;
+    const nn=document.createElement('div');nn.className='nn';
+    nn.textContent=i<nums.length?nums[i]:'·';
+    const nd=document.createElement('div');nd.className='nd';
+    b.appendChild(nn);b.appendChild(nd);
+    c.appendChild(b);
+  });
+}
+
+function litPwBox(idx,num,isTrap){
+  const b=document.getElementById('pwn'+idx);
+  if(!b)return;
+  b.classList.add(isTrap?'trap-lit':'lit');
+  b.querySelector('.nn').textContent=num;
+}
+
+// ===================================================
+//  QUESTIONS
+// ===================================================
+function mostrarQuestao(){
+  const qs=getQuestoes();
+  if(step>=qs.length){abrirDecode();return;}
+  const q=qs[step];
+  errCount=0;
+  const total=qs.length;
+  const ct=document.getElementById('clue-tag');
+  ct.textContent=`Pista ${step+1} de ${total}`;
+  ct.className='clue-tag'+(q.isTrap?' trap':'');
+
+  const dt=document.getElementById('diff-tag');
+  dt.textContent=q.dificuldade;
+  dt.className='diff-tag '+(q.isTrap?'diff-trap':q.dificuldade==='Fácil'?'diff-facil':q.dificuldade==='Médio'?'diff-medio':'diff-dificil');
+
+  document.getElementById('clue-title').textContent=q.titulo;
+  document.getElementById('clue-body').innerHTML=q.html;
+
+  const hb=document.getElementById('hint-box');
+  hb.textContent='💡 '+q.hint;
+  hb.className='hint-box'+(q.isTrap?' trap-hint':'');
+
+  const cc=document.getElementById('clue-card');
+  cc.className='card'+(q.isTrap?' trap-card':'');
+
+  document.getElementById('trap-badge').style.display=q.isTrap?'block':'none';
+  document.getElementById('det-face').textContent=q.isTrap?'😰':'🕵️';
+  document.getElementById('det-status').textContent=q.isTrap?'⚠️ Pista suspeita detectada!':STATUSES[step%STATUSES.length];
+  document.getElementById('inp-lbl').textContent=q.inpLbl||'🔢 Qual é o resultado?';
+
+  document.getElementById('resposta').value='';
+  document.getElementById('fb').className='';
+  document.getElementById('fb').textContent='';
+  setTimeout(()=>document.getElementById('resposta').focus(),50);
+
+  const wps=getWP();
+  if(step<wps.length)mkMarker(step,'current');
+}
+
+// ===================================================
+//  VERIFY
+// ===================================================
+function verificar(){
+  const val=Number(document.getElementById('resposta').value);
+  if(document.getElementById('resposta').value==='')return;
+  const q=getQuestoes()[step];
+  const fb=document.getElementById('fb');
+  const correto=Math.abs(val-q.resposta)<0.05;
+
+  if(correto){
+    const numero=q.numero;
+    fb.className='ok';
+    fb.textContent=`✅ Correto! Número secreto: ${numero} — anote-o!`;
+
+    const df=document.getElementById('det-face');
+    df.textContent='🎉';
+    df.classList.add('bounce');
+    setTimeout(()=>{df.classList.remove('bounce');df.textContent=q.isTrap?'😎':'🕵️';},600);
+
+    getNums().push(numero);
+    const wps=getWP();
+    mkMarker(step,'done');
+    litPwBox(getNums().length-1,numero,q.isTrap);
+    step++;
+    if(step<getQuestoes().length){
+      if(step<wps.length){mkMarker(step,'current');moveDet(wps[step][0],wps[step][1]);}
+      setTimeout(mostrarQuestao,950);
+    }else{
+      setTimeout(abrirDecode,1000);
+    }
+  } else {
+    errCount++;
+    if(q.isTrap && errCount===1){
+      const fb2=document.getElementById('fb');
+      fb2.className='trap-fb';
+      fb2.textContent=`⚠️ Errou a armadilha! Voltando 2 casas...`;
+      document.getElementById('resposta').disabled=true;
+      document.getElementById('btn-ok').disabled=true;
+      const wps=getWP();
+      mkMarker(step,'trap');
+      const penStep=Math.max(0,step-2);
+      penaltyPending=true;
+      penaltyStep=penStep;
+      document.getElementById('pen-title').textContent='⚠️ ARMADILHA ATIVADA!';
+      document.getElementById('pen-msg').textContent=q.trapMsg||'Você caiu na pegadinha! Volte 2 casas.';
+      setTimeout(()=>{document.getElementById('penalty-overlay').classList.add('show');},800);
+    } else {
+      fb.className='err';
+      const msgs=['❌ Não está certo! Reveja o cálculo.','❌ Tente novamente. Leia a dica!','❌ Ainda não. Analise cada dado do problema.'];
+      fb.textContent=msgs[Math.min(errCount-1,msgs.length-1)];
+      const inp=document.getElementById('resposta');
+      inp.style.animation='none';void inp.offsetHeight;inp.style.animation='shake .4s';
+      inp.value='';
+    }
+  }
+}
+
+function fecharPenalty(){
+  document.getElementById('penalty-overlay').classList.remove('show');
+  document.getElementById('resposta').disabled=false;
+  document.getElementById('btn-ok').disabled=false;
+  if(penaltyPending){
+    penaltyPending=false;
+    step=penaltyStep;
+    const wps=getWP();
+    for(let i=penaltyStep;i<getQuestoes().length;i++){
+      if(i<wps.length)mkMarker(i,i===penaltyStep?'current':'pending');
+    }
+    while(getNums().length>penaltyStep)getNums().pop();
+    buildPwBar();
+    moveDet(wps[penaltyStep][0],wps[penaltyStep][1]);
+    setTimeout(mostrarQuestao,400);
+  }
+}
+
+// ===================================================
+//  DECODE SCREEN
+// ===================================================
+function abrirDecode(){
+  buildAlfa('alfa-decode');
+  const nums=getNums();
+  const nr=document.getElementById('dec-nums');
+  nr.innerHTML='';
+  nums.forEach(n=>{
+    const b=document.createElement('div');b.className='nr-box';b.textContent=n;
+    nr.appendChild(b);
+  });
+  const f=getFase();
+  document.getElementById('dec-stamp').textContent=`Missão ${f.num}`;
+  document.getElementById('dec-case').textContent=`Decodificação — ${f.label}`;
+  document.getElementById('dec-title').textContent=`${f.emojiBanner} Números da ${f.label} descobertos!`;
+  document.getElementById('dec-inp-lbl').textContent=`✏️ Qual palavra esses números formam?`;
+  document.getElementById('decode-inp').value='';
+  document.getElementById('decode-fb').className='';
+  document.getElementById('decode-fb').textContent='';
+  showScreen('s-decode');
+}
+
+function verificarDecode(){
+  const ans=document.getElementById('decode-inp').value.trim().toUpperCase().replace(/\s/g,'');
+  const correct=getFase().answer;
+  const fb=document.getElementById('decode-fb');
+  if(ans===correct){
+    fb.className='ok';
+    fb.textContent=`🎉 Exato! A palavra-passe é "${correct}"!`;
+    setTimeout(()=>{mostrarCofre();},1200);
+  }else{
+    fb.className='err';
+    fb.textContent=`❌ Não está certo. Verifique os números e a tabela!`;
+    const inp=document.getElementById('decode-inp');
+    inp.style.animation='none';void inp.offsetHeight;inp.style.animation='shake .4s';
+  }
+}
+
+// ===================================================
+//  COFRE SCREEN (genérico para todas as fases)
+// ===================================================
+function mostrarCofre(){
+  const f=getFase();
+  const isLast=(fase===3);
+  document.getElementById('cofre-ico').textContent=isLast?'💎':'🔓';
+  document.getElementById('cofre-h').textContent=isLast?'Cofre Mestre Aberto!':f.unlockMsg;
+  document.getElementById('cofre-p1').textContent=isLast?'A senha final é:':'A palavra-passe desta missão é:';
+  document.getElementById('cofre-pw').textContent=f.answer;
+  document.getElementById('cofre-p2').innerHTML=f.nextMsg;
+  document.getElementById('cofre-btn').textContent=f.nextBtn;
+  document.getElementById('cofre-btn').onclick=window[f.nextFn];
+  showScreen('s-cofre');
+  confetes();
+}
+
+// ===================================================
+//  NEXT PHASE STARTERS
+// ===================================================
+function iniciarFase2(){iniciarFase(1,'Missão 2 — Vida Adulta');}
+function iniciarFase3(){iniciarFase(2,'Missão 3 — Desconto');}
+function iniciarFase4(){iniciarFase(3,'Missão 4 — FERA SESI 🏆');}
+
+function iniciarFase(faseIdx,label){
+  fase=faseIdx;step=0;
+  document.getElementById('phase-tag').textContent=label;
+  buildPhaseProgress();
+  showScreen('s-jogo');
+  setupMap();buildPwBar();mostrarQuestao();
+}
+
+function mostrarFinal(){
+  const allAnswers=FASES.map((f,i)=>numsPhase[i].length>0?f.answer:'(incompleta)');
+  document.getElementById('final-msg').innerHTML=
+    `🎖️ Parabéns, Agente! Você desbloqueou o <strong>Cofre Mestre da Agência SESI</strong>!<br><br>
+     📐 Missão 1 — Matemática com Iza: <strong>${allAnswers[0]}</strong><br>
+     🏠 Missão 2 — Vida Adulta: <strong>${allAnswers[1]}</strong><br>
+     🏷️ Missão 3 — Desconto: <strong>${allAnswers[2]}</strong><br>
+     🏆 Missão 4 — FERA SESI: <strong>${allAnswers[3]}</strong><br><br>
+     Você provou ser um verdadeiro <strong>FERA SESI</strong>! 🌟`;
+  showScreen('s-final');confetes();
+}
+
+// ===================================================
+//  START
+// ===================================================
+function reiniciar(){fase=0;step=0;numsPhase=[[],[],[],[]];iniciar();}
+
+function iniciar(){
+  fase=0;step=0;numsPhase=[[],[],[],[]];
+  document.getElementById('phase-tag').textContent=FASES[0].phaseTag;
+  buildPhaseProgress();
+  showScreen('s-jogo');
+  setupMap();buildPwBar();mostrarQuestao();spawnParticles();
+}
+
+function confetes(){
+  const cols=['#b8860b','#d4a017','#fde68a','#cc2200','#22c55e','#3b82f6','#f472b6'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');c.className='confete';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=cols[i%cols.length];
+    c.style.animationDuration=(Math.random()*3+2)+'s';
+    c.style.animationDelay=(Math.random()*2)+'s';
+    c.style.borderRadius=Math.random()>.5?'50%':'2px';
+    c.style.width=(Math.random()*8+5)+'px';c.style.height=c.style.width;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),(Math.random()*3+5)*1000);
+  }
+}
+
+function spawnParticles(){
+  const p=document.getElementById('particles');p.innerHTML='';
+  for(let i=0;i<16;i++){
+    const s=document.createElement('div');s.className='spark';
+    s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
+    s.style.setProperty('--dx',(Math.random()*40-20)+'px');
+    s.style.animationDuration=(Math.random()*4+3)+'s';
+    s.style.animationDelay=(Math.random()*6)+'s';
+    p.appendChild(s);
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const active=document.querySelector('.screen.active');
+  if(!active)return;
+  if(active.id==='s-jogo')verificar();
+  if(active.id==='s-decode')verificarDecode();
+});
+
+const sty=document.createElement('style');
+sty.textContent='@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}';
+document.head.appendChild(sty);
+</script>
+</body>
+</html>
